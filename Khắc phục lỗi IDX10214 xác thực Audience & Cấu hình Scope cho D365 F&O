@@ -1,0 +1,31 @@
+1. Lỗi IDX10214: Audience validation failed
+Nguyên nhân: Token dùng để gọi API D365 F&O có "Audience" (đối tượng) không đúng.
+Chi tiết: D365 mong đợi "Audience" là URL của nó (ví dụ: https://your-env.axcloud.dynamics.com), nhưng token lại được cấp cho "Audience" khác (ví dụ: 00000002... là của Azure AD Graph cũ).
+Cách khắc phục: Sửa lỗi ở code của ứng dụng client (nơi xin token).
+2. Phân biệt resource và scope
+Đây là các tham số (parameters) dùng để xin token, không phải HTTP Header.
+resource (Cách cũ - ADAL):
+Chỉ định toàn bộ tài nguyên bạn muốn truy cập.
+Ví dụ: resource = "https://your-env.axcloud.dynamics.com"
+scope (Cách mới - MSAL):
+Chỉ định những quyền cụ thể trên tài nguyên.
+Ví dụ (khuyến nghị): scope = "https://your-env.axcloud.dynamics.com/.default"
+.default dùng để lấy tất cả các quyền Application permissions đã được admin cấp phép (Grant Consent).
+3. Cách Setup scope (cho MSAL)
+Cần cấu hình ở 2 nơi:
+A. Trên D365 F&O (Để "Tin tưởng")
+Vào System administration > Setup > Azure Active Directory applications.
+Thêm mới:
+Client ID: Dán Client ID từ Azure Portal.
+User ID: Gán cho một User trong F&O.
+Lưu ý: Quyền API sẽ bị giới hạn bởi Security Role của User ID này.
+B. Trên Azure Portal (Để "Cấp quyền")
+Vào App Registration của bạn > API permissions.
+Nhấn Add a permission.
+Chọn tab APIs my organization uses -> tìm và chọn "Dynamics ERP".
+Chọn quyền (ví dụ: Application permissions > CustomService.FullAccess).
+Quan trọng: Nhấn nút "Grant admin consent for..." để hoàn tất cấp phép.
+4. Cách Dùng Token trong API (Giống hệt nhau)
+Dù lấy token bằng resource hay scope, cách sử dụng trong API call là như nhau.
+Đặt token vào HTTP Header tên là Authorization.
+Cú pháp: Authorization: Bearer [chuỗi-token-dài-của-bạn]
